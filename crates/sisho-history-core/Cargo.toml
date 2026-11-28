@@ -1,0 +1,12 @@
+[package]
+name                   = "sisho-history-core"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+description            = "Note-centred history model and save-point vocabulary for sisho-history."
+publish                = false
+
+[dependencies]
+sisho-history-vcs = { workspace = true }
+anyhow            = { workspace = true }

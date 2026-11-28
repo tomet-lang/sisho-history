@@ -1,0 +1,15 @@
+[package]
+name                   = "sisho-history-tui"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+description            = "Ratatui terminal UI for sisho-history."
+publish                = false
+
+[dependencies]
+sisho-history-core = { workspace = true }
+sisho-history-vcs  = { workspace = true }
+anyhow             = { workspace = true }
+crossterm          = { workspace = true }
+ratatui            = { workspace = true }

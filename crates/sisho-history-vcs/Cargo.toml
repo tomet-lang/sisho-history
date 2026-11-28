@@ -1,0 +1,11 @@
+[package]
+name                   = "sisho-history-vcs"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+description            = "Version-control backends (git and jj) behind one trait for sisho-history."
+publish                = false
+
+[dependencies]
+anyhow = { workspace = true }

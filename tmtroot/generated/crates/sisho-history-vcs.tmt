@@ -1,0 +1,35 @@
+::kind(api)
+
+::meta(crate: sisho-history-vcs, dependencies: (), dependents: (sisho-history, sisho-history-core, sisho-history-tui))
+
+=[sisho-history-vcs]
+
+Version-control backends for `sisho-history`.
+
+Everything above this crate talks to a \[`Backend`\] and never learns whether
+the vault is under git or jj. This is the only crate that spawns processes.
+
+==[Structs]
+
+===[struct SavePoint]
+
+One save point: a commit in git, a change in jj.
+
+==[Enums]
+
+===[enum Kind]
+
+Which version-control system manages a vault.
+
+==[Traits]
+
+===[trait Backend]
+
+What a version-control system must offer for `sisho-history`.
+
+==[Functions]
+
+===[fn detect]
+
+Pick the backend for `root`. A directory holding both `.jj` and `.git`
+is treated as jj, since jj is then the front end the user works with.

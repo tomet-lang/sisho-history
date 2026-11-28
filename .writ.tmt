@@ -1,0 +1,100 @@
+::kind(writ)
+
+=[ Writ: workspace root ]
+
+Rules the sisho-history repository obeys.
+
+Only the author edits this file. An agent that finds a rule in its way
+proposes an edit here and stops. It does not work around the rule, and it
+does not relax the rule to fit the change it wanted to make.
+
+==[ crate-layering ]
+
+@rule(crate-layering){
+  guard: (twrit: layers)
+
+  layers: (
+    3: ("app")
+    2: ("crates/sisho-history-tui")
+    1: ("crates/sisho-history-core")
+    0: ("crates/sisho-history-vcs")
+  )
+}
+
+Every workspace member belongs to exactly one layer, and depends only on
+layers strictly below its own. Same-layer dependencies are allowed;
+upward ones are not.
+
+Layer 0 holds the version-control backends (`sisho-history-vcs`): one trait,
+with git and jj implementations that shell out to the respective tools.
+Layer 1 holds the note-centred model (`sisho-history-core`): note timelines
+and the save-point vocabulary.
+Layer 2 holds the Ratatui terminal UI (`sisho-history-tui`).
+Layer 3 is the CLI program (`app`).
+
+==[ process-door ]
+
+@rule(process-door){
+  guard: (twrit: door)
+
+  door: (
+    names:   ("std::process")
+    within:  ("crates/*")
+    allowed: ("crates/sisho-history-vcs")
+  )
+}
+
+Only `crates/sisho-history-vcs` spawns or inspects subprocesses via `std::process`
+inside `crates/*`, so every call to git or jj goes through the backend trait.
+
+==[ no-tui-in-core ]
+
+@rule(no-tui-in-core){
+  guard: (twrit: door)
+
+  door: (
+    names:   ("ratatui", "crossterm")
+    within:  ("crates/*")
+    allowed: ("crates/sisho-history-tui")
+  )
+}
+
+Only `crates/sisho-history-tui` depends on or imports `ratatui` or `crossterm`
+inside `crates/*`, keeping Layer 0 and Layer 1 crates TUI-free.
+
+==[ no-sisho-crates ]
+
+@rule(no-sisho-crates){
+  guard: (twrit: door)
+
+  door: (
+    names:   ("sisho_run", "sisho_tools", "sisho_vault", "sisho_serve", "sisho_tui", "sisho_cli")
+    allowed: ()
+  )
+}
+
+`sisho-history` depends on no internal `sisho-*` crate (only `sisho-sdk` for the
+extension protocol). The extension knows the contract, not the orchestrator's
+internals.
+
+==[ tmtroot-output-not-edited ]
+
+@rule(tmtroot-output-not-edited){
+  guard: (runs: "just docs-check")
+}
+
+A file exported from @dir(tmtroot/) is generated. Do not hand-edit it. Edit
+the source and re-export.
+
+==[ rust-api-docs ]
+
+@rule(rust-api-docs){
+  guard: (twrit: rust-api)
+
+  rust_api: (
+    out: "tmtroot/generated/crates"
+  )
+}
+
+API documentation for all workspace Rust crates must be kept up to date
+with the source code and inner doc-comments (`//!`, `///`).

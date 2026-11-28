@@ -1,0 +1,7 @@
+::kind(api)
+
+::meta(crate: sisho-history-tui, dependencies: (sisho-history-core, sisho-history-vcs), dependents: (sisho-history))
+
+=[sisho-history-tui]
+
+Ratatui terminal UI for `sisho-history`.

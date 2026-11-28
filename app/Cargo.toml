@@ -1,0 +1,19 @@
+[package]
+name                   = "sisho-history"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+description            = "Friendly history viewer for a Tomet vault, over git and jj."
+publish                = false
+
+[[bin]]
+name = "sisho-history"
+path = "src/main.rs"
+
+[dependencies]
+sisho-history-tui = { workspace = true }
+sisho-history-vcs = { workspace = true }
+sisho-sdk         = { workspace = true }
+anyhow            = { workspace = true }
+clap              = { workspace = true }
