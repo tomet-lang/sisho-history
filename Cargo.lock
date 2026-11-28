@@ -705,7 +705,9 @@ dependencies = [
  "crossterm",
  "ratatui",
  "sisho-history-core",
+ "sisho-sdk",
  "sisho-tui",
+ "tempfile",
 ]
 
 [[package]]

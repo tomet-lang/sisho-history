@@ -13,10 +13,13 @@ use sisho_history_core::{
 };
 use sisho_tui::{
     FooterBar, HeaderBar, HelpRow, HelpSection, ModalFrame, ShellLayout,
-    StatusKind as TuiStatusKind, StatusLine, TabItem, Theme, draw_help_modal,
+    StatusKind as TuiStatusKind, StatusLine, TabItem, Theme, draw_help_modal, draw_switcher_modal,
 };
 
-use crate::app::{App, DetailMode, DetailPayload, Dialog, Pane, RestoreTarget, StatusKind, View};
+use crate::app::{
+    App, DetailMode, DetailPayload, Dialog, Pane, RestoreTarget, StatusKind, View,
+    build_switcher_items,
+};
 
 /// Renders the complete `sisho-history` interface into `frame`.
 pub fn draw(frame: &mut Frame, app: &App) {
@@ -41,7 +44,12 @@ pub fn draw(frame: &mut Frame, app: &App) {
 
     draw_footer(frame, shell.footer, app, &theme);
 
-    if let Some(dialog) = &app.dialog {
+    if app.switcher.is_open
+        && let Some(ctx) = &app.switch_context
+    {
+        let items = build_switcher_items(ctx);
+        draw_switcher_modal(frame, frame.area(), &items, &app.switcher, &theme);
+    } else if let Some(dialog) = &app.dialog {
         draw_dialog(frame, frame.area(), app, dialog, &theme);
     }
 }
@@ -858,7 +866,7 @@ fn draw_moments_view(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 }
 
 fn draw_footer(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
-    let hints = match app.view {
+    let base_hints = match app.view {
         View::Notes if app.filter_active => {
             "Type to filter notes · [Enter] Keep filter · [Esc] Clear · [Up/Down] Move"
         }
@@ -871,6 +879,11 @@ fn draw_footer(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         View::Moments => {
             "[1-3/Tab] Views · [h/l] Panes · [j/k] Move · [Enter] Open note · [s] Save · [?] Help · [q] Quit"
         }
+    };
+    let hints = if !app.filter_active && app.switch_context.is_some() {
+        format!("{base_hints} · [x] Switch")
+    } else {
+        base_hints.to_owned()
     };
 
     let status = app.status.as_ref().map(|status| {

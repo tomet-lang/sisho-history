@@ -5,6 +5,8 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use sisho_history_core::History;
 use sisho_history_core::testing::FakeBackend;
+use sisho_sdk::{SwitchContext, SwitchManifest, SwitchTarget};
+use tempfile::NamedTempFile;
 
 use crate::app::{
     Action, App, DetailMode, DetailPayload, Dialog, Pane, StatusKind, View, fuzzy_match,
@@ -559,4 +561,128 @@ fn tab_and_backtab_cycle_views_and_h_l_cycle_panes() {
     assert_eq!(app.pane, Pane::Timeline);
     app.handle_key(key(KeyCode::Char('h')));
     assert_eq!(app.pane, Pane::NotesList);
+}
+
+fn sample_switch_context(out_path: PathBuf) -> SwitchContext {
+    SwitchContext {
+        manifest: SwitchManifest {
+            current: "history".to_owned(),
+            targets: vec![
+                SwitchTarget {
+                    word: "history".to_owned(),
+                    version: Some("0.1.0".to_owned()),
+                    about: Some("Note-centred history viewer".to_owned()),
+                },
+                SwitchTarget {
+                    word: "board".to_owned(),
+                    version: Some("0.2.0".to_owned()),
+                    about: Some("Kanban board for Tomet notes".to_owned()),
+                },
+                SwitchTarget {
+                    word: "desk".to_owned(),
+                    version: Some("0.3.0".to_owned()),
+                    about: Some("Distraction-free writing desk".to_owned()),
+                },
+            ],
+        },
+        out_path,
+    }
+}
+
+#[test]
+fn switcher_hint_and_modal_render_when_switch_context_present() {
+    let vault = TestVault::new();
+    vault.write("notes/alpha.tmt", "=[ Alpha ]\nHello\n");
+    vault.save_at("seed", TEST_NOW - 600);
+
+    // Without switch_context, [x] Switch is absent and pressing x does nothing.
+    let mut app_no_ctx = vault.app();
+    let footer_no_ctx = render_to_string(&app_no_ctx, 160, 30);
+    assert!(
+        !footer_no_ctx.contains("[x] Switch"),
+        "expected no [x] Switch hint without switch_context:\n{footer_no_ctx}"
+    );
+    app_no_ctx.handle_key(key(KeyCode::Char('x')));
+    assert!(!app_no_ctx.switcher.is_open);
+
+    // With switch_context, [x] Switch renders in the footer and x opens the modal.
+    let out_file = NamedTempFile::new().unwrap();
+    let mut app = vault
+        .app()
+        .with_switch_context(Some(sample_switch_context(out_file.path().to_path_buf())));
+
+    let rendered = render_to_string(&app, 180, 30);
+    assert!(
+        rendered.contains("[x] Switch"),
+        "expected [x] Switch hint in footer:\n{rendered}"
+    );
+
+    // Pressing x in filter mode or help modal does not open the switcher.
+    app.handle_key(key(KeyCode::Char('/')));
+    app.handle_key(key(KeyCode::Char('x')));
+    assert!(!app.switcher.is_open);
+    app.handle_key(key(KeyCode::Esc));
+
+    app.handle_key(key(KeyCode::Char('?')));
+    app.handle_key(key(KeyCode::Char('x')));
+    assert!(!app.switcher.is_open);
+    app.handle_key(key(KeyCode::Esc));
+
+    // In normal mode, pressing x opens the switcher modal.
+    app.handle_key(key(KeyCode::Char('x')));
+    assert!(app.switcher.is_open);
+    assert_eq!(app.switcher.selected, 1); // Skips "history" (is_current)
+
+    let modal_rendered = render_to_string(&app, 120, 30);
+    assert!(modal_rendered.contains("Switch Tool"));
+    assert!(modal_rendered.contains("history"));
+    assert!(modal_rendered.contains("board"));
+    assert!(modal_rendered.contains("desk"));
+
+    // Esc and x both close the switcher modal.
+    app.handle_key(key(KeyCode::Esc));
+    assert!(!app.switcher.is_open);
+    app.handle_key(key(KeyCode::Char('x')));
+    assert!(app.switcher.is_open);
+    app.handle_key(key(KeyCode::Char('x')));
+    assert!(!app.switcher.is_open);
+}
+
+#[test]
+fn switcher_enter_writes_target_and_skips_current_tool() {
+    let vault = TestVault::new();
+    vault.write("notes/alpha.tmt", "=[ Alpha ]\nHello\n");
+    vault.save_at("seed", TEST_NOW - 600);
+
+    let out_file = NamedTempFile::new().unwrap();
+    let out_path = out_file.path().to_path_buf();
+    let mut app = vault
+        .app()
+        .with_switch_context(Some(sample_switch_context(out_path.clone())));
+
+    app.handle_key(key(KeyCode::Char('x')));
+    assert!(app.switcher.is_open);
+    assert_eq!(app.switcher.selected, 1); // "board"
+
+    // Move up to "history" (is_current) and press Enter: should neither write nor exit.
+    app.handle_key(key(KeyCode::Char('k')));
+    assert_eq!(app.switcher.selected, 0);
+    app.handle_key(key(KeyCode::Enter));
+    assert!(!app.should_quit);
+    assert!(app.switcher.is_open);
+    assert_eq!(std::fs::read_to_string(&out_path).unwrap(), "");
+
+    // Move down twice to "desk" using j and Down, then back up/down, and confirm.
+    app.handle_key(key(KeyCode::Char('j')));
+    assert_eq!(app.switcher.selected, 1);
+    app.handle_key(key(KeyCode::Down));
+    assert_eq!(app.switcher.selected, 2); // "desk"
+    app.handle_key(key(KeyCode::Up));
+    assert_eq!(app.switcher.selected, 1); // "board"
+    app.handle_key(key(KeyCode::Down));
+    assert_eq!(app.switcher.selected, 2); // "desk"
+
+    app.handle_key(key(KeyCode::Enter));
+    assert!(app.should_quit);
+    assert_eq!(std::fs::read_to_string(&out_path).unwrap(), "desk");
 }

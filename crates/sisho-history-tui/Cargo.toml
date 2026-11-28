@@ -9,6 +9,7 @@ publish                = false
 
 [dependencies]
 sisho-history-core = { workspace = true }
+sisho-sdk          = { workspace = true }
 sisho-tui          = { workspace = true }
 # --- Crates.io ---
 anyhow             = { workspace = true }
@@ -17,3 +18,4 @@ ratatui            = { workspace = true }
 
 [dev-dependencies]
 sisho-history-core = { workspace = true, features = ["testing"] }
+tempfile           = { workspace = true }

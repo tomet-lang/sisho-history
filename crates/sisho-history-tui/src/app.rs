@@ -8,6 +8,8 @@ use sisho_history_core::{
     ChangeKind, ChangedFile, DeletedNote, History, NoteContent, NoteDiff, NoteMoment, NoteView,
     SavePoint, now_unix,
 };
+use sisho_sdk::{SwitchContext, read_switch_context, write_switch_choice};
+use sisho_tui::{SwitcherItem, SwitcherState};
 
 const RECENT_SCAN_LIMIT: usize = 100;
 const MOMENTS_LIMIT: usize = 200;
@@ -212,6 +214,16 @@ pub enum Action {
     InputBackspace,
     /// Reload vault data from the underlying [`History`] service.
     Refresh,
+    /// Open the tool-switcher modal (`x`) when launched from `sisho`.
+    OpenSwitcher,
+    /// Close the tool-switcher modal (`Esc` / `x`).
+    CloseSwitcher,
+    /// Move the tool-switcher selection up (`k` / `Up`).
+    SwitcherUp,
+    /// Move the tool-switcher selection down (`j` / `Down`).
+    SwitcherDown,
+    /// Confirm the selected tool in the switcher (`Enter`).
+    ConfirmSwitch,
 }
 
 /// Complete state of the interactive `sisho-history` TUI.
@@ -265,6 +277,10 @@ pub struct App {
     pub moment_files_cache: HashMap<String, Vec<ChangedFile>>,
     /// Active modal dialog, if any.
     pub dialog: Option<Dialog>,
+    /// Tool-switcher context loaded from the environment, if launched via `sisho`.
+    pub switch_context: Option<SwitchContext>,
+    /// Interactive selection state for the tool-switcher modal.
+    pub switcher: SwitcherState,
     /// Status bar message, if any.
     pub status: Option<StatusMessage>,
     /// Set to `true` when the user requests exit.
@@ -272,9 +288,10 @@ pub struct App {
 }
 
 impl App {
-    /// Initializes the TUI state from `history` using the current wall-clock time.
+    /// Initializes the TUI state from `history` using the current wall-clock time
+    /// and loads any tool-switcher context from the environment.
     pub fn new(history: History) -> Self {
-        Self::new_at(history, now_unix())
+        Self::new_at(history, now_unix()).with_switch_context(read_switch_context())
     }
 
     /// Initializes the TUI state from `history` with an explicit reference
@@ -306,11 +323,19 @@ impl App {
             selected_moment_file: 0,
             moment_files_cache: HashMap::new(),
             dialog: None,
+            switch_context: None,
+            switcher: SwitcherState::default(),
             status: None,
             should_quit: false,
         };
         app.refresh();
         app
+    }
+
+    /// Attaches an explicit [`SwitchContext`] (primarily for testing).
+    pub fn with_switch_context(mut self, switch_context: Option<SwitchContext>) -> Self {
+        self.switch_context = switch_context;
+        self
     }
 
     /// Returns the vault root path for display.
@@ -425,6 +450,46 @@ impl App {
             Action::Refresh => {
                 self.refresh();
                 self.status = Some(StatusMessage::info("Refreshed vault history."));
+            }
+            Action::OpenSwitcher => {
+                if let Some(ctx) = &self.switch_context {
+                    let items = build_switcher_items(ctx);
+                    self.switcher.open(&items);
+                }
+            }
+            Action::CloseSwitcher => {
+                self.switcher.close();
+            }
+            Action::SwitcherUp => {
+                let len = self
+                    .switch_context
+                    .as_ref()
+                    .map_or(0, |ctx| ctx.manifest.targets.len());
+                self.switcher.move_up(len);
+            }
+            Action::SwitcherDown => {
+                let len = self
+                    .switch_context
+                    .as_ref()
+                    .map_or(0, |ctx| ctx.manifest.targets.len());
+                self.switcher.move_down(len);
+            }
+            Action::ConfirmSwitch => {
+                if let Some(ctx) = &self.switch_context {
+                    let items = build_switcher_items(ctx);
+                    if let Some(word) = self.switcher.selected_target(&items) {
+                        let word = word.to_owned();
+                        match write_switch_choice(&ctx.out_path, &word) {
+                            Ok(()) => self.should_quit = true,
+                            Err(err) => {
+                                self.switcher.close();
+                                self.status = Some(StatusMessage::error(format!(
+                                    "Failed to write switch choice: {err}"
+                                )));
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1107,6 +1172,16 @@ pub fn key_to_action(app: &App, key: KeyEvent) -> Option<Action> {
         return Some(Action::Quit);
     }
 
+    if app.switcher.is_open {
+        return match key.code {
+            KeyCode::Char('j') | KeyCode::Down => Some(Action::SwitcherDown),
+            KeyCode::Char('k') | KeyCode::Up => Some(Action::SwitcherUp),
+            KeyCode::Esc | KeyCode::Char('x') => Some(Action::CloseSwitcher),
+            KeyCode::Enter => Some(Action::ConfirmSwitch),
+            _ => None,
+        };
+    }
+
     if let Some(dialog) = &app.dialog {
         return match dialog {
             Dialog::Help => match key.code {
@@ -1173,8 +1248,28 @@ pub fn key_to_action(app: &App, key: KeyEvent) -> Option<Action> {
         KeyCode::Char('s') => Some(Action::OpenSave),
         KeyCode::Char('?') => Some(Action::ToggleHelp),
         KeyCode::Char('R') => Some(Action::Refresh),
+        KeyCode::Char('x') if app.switch_context.is_some() => Some(Action::OpenSwitcher),
         _ => None,
     }
+}
+
+/// Builds [`SwitcherItem`] entries from a resolved [`SwitchContext`].
+pub(crate) fn build_switcher_items(ctx: &SwitchContext) -> Vec<SwitcherItem<'_>> {
+    ctx.manifest
+        .targets
+        .iter()
+        .map(|target| {
+            let mut item = SwitcherItem::new(target.word.as_str())
+                .is_current(target.word == ctx.manifest.current);
+            if let Some(version) = &target.version {
+                item = item.version(version.as_str());
+            }
+            if let Some(about) = &target.about {
+                item = item.about(about.as_str());
+            }
+            item
+        })
+        .collect()
 }
 
 /// Scores how well `needle` matches `haystack` (case-insensitive, token-wise
