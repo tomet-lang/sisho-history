@@ -13,7 +13,22 @@ the vault is under git or jj. This is the only crate that spawns processes.
 
 ===[struct SavePoint]
 
-One save point: a commit in git, a change in jj.
+One save point: a commit in git, a revision in jj.
+
+===[struct HistoryEntry]
+
+One entry in a note's history.
+
+Pairs a \[`SavePoint`\] with the vault-relative path the note had at that
+moment, which may differ from its current path across renames.
+
+===[struct ChangedFile]
+
+One file touched in a save point.
+
+===[struct DeletedNote]
+
+A note that was deleted from the vault.
 
 ==[Enums]
 
@@ -21,15 +36,27 @@ One save point: a commit in git, a change in jj.
 
 Which version-control system manages a vault.
 
+===[enum ChangeKind]
+
+How a file changed in a save point.
+
 ==[Traits]
 
 ===[trait Backend]
 
-What a version-control system must offer for `sisho-history`.
+Operations a version-control backend offers to `sisho-history`.
 
 ==[Functions]
 
 ===[fn detect]
 
-Pick the backend for `root`. A directory holding both `.jj` and `.git`
-is treated as jj, since jj is then the front end the user works with.
+Pick the backend kind for `root`.
+
+A directory holding both `.jj` and `.git` is treated as \[`Kind::Jj`\],
+since jj is then the front end the user works with.
+
+===[fn open]
+
+Open the appropriate \[`Backend`\] for the vault at `root`.
+
+Uses \[`detect`\]; when both `.jj` and `.git` exist, jj takes precedence.

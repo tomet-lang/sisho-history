@@ -26,6 +26,7 @@ anyhow    = "1"
 clap      = { version = "4.6", features = ["derive"] }
 crossterm = "0.28"
 ratatui   = "0.29"
+tempfile  = "3"
 
 [profile.release]
 opt-level     = 3
