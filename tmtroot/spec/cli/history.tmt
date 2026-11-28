@@ -1,0 +1,45 @@
+::id(cli.history)
+
+`sisho-history`: friendly note-centred history viewer for a Tomet vault, over git and jj.
+
+=[ Overview ]
+
+`sisho-history` presents a vault's past by note rather than by repository, using note-taker vocabulary: **save point** instead of commit, **view this moment** instead of checkout, and **restore** instead of revert.
+
+It runs standalone as `sisho-history`, or through `sisho` as `sisho history`. Version control sits behind the [`Backend`](crates/sisho-history-vcs/src/lib.rs) trait so nothing above `sisho-history-vcs` knows whether the vault is under git or jj.
+
+=[ CLI Commands ]
+
+All commands accept `-C, --vault <PATH>` (default `.`) to select the vault directory.
+
+- `sisho-history` (no subcommand): Checks the vault and reports that the interactive TUI is not built yet (Phase 3).
+- `sisho-history log [NOTE] [-n, --limit <N>]`: Lists vault-wide save points when `NOTE` is omitted, or traces a single note's timeline across renames when `NOTE` is provided.
+- `sisho-history show NOTE@ID`: Views `NOTE` as it existed at save point `ID` (full id, short id, or unique prefix), decoding text lossily when needed and detecting binary files.
+- `sisho-history trash`: Lists deleted notes that have not yet been restored.
+- `sisho-history restore NOTE@ID`: Restores `NOTE` from save point `ID` into the working tree and immediately records a new save point (`Restore <note> to <date> (<short_id>)`), never destroying history.
+- `sisho-history save -m <MSG>`: Records all current working-tree changes as a new save point.
+- `sisho-history --sisho-extension-info`: Emits `sisho` extension metadata JSON.
+
+=[ Exit Codes ]
+
+- (`0`) Success.
+- (`1`) Could not do what was asked (for example, directory is not a vault, note or save point not found, ambiguous id, or backend error).
+- (`2`) Usage error (invalid command-line arguments, malformed `NOTE@ID`, or empty save message).
+
+=[ Structural Note Diffs ]
+
+In `sisho-history-core`, comparing two versions of a `.tmt` note parses both versions in memory via `tomet-ast-parser` and classifies node-level changes using `tomet-tree`, `tomet-semantics`, and `tomet-declaration`:
+
+- **Metadata**: Changes to `::id`, `::kind`, `::version`, `::meta` entries, and other header declarations.
+- **Headings**: Added, removed, moved, or renamed sections (`=[...]` and `@heading`).
+- **Links**: Added or removed `@link`, `@embed`, `@file`, and `@dir` elements.
+- **Fallback**: Non-`.tmt` files and unparseable `.tmt` files fall back to a line-by-line LCS diff behind the `Differ` trait.
+
+=[ Crate Architecture ]
+
+The `sisho-history` workspace enforces a four-layer dependency hierarchy via `.writ.tmt`:
+
+- **Layer 0**: `sisho-history-vcs` (git and jj backends behind `Backend`; sole owner of `std::process` in `crates/*`).
+- **Layer 1**: `sisho-history-core` (`History` service, `NoteContent` text/binary decoding, structural `NoteDiff` via `TometDiffer` and `LineDiff` fallback).
+- **Layer 2**: `sisho-history-tui` (Ratatui terminal UI; sole owner of `ratatui` and `crossterm` in `crates/*`).
+- **Layer 3**: `app` (`sisho-history` CLI binary).

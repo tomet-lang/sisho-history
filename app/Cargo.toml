@@ -12,8 +12,12 @@ name = "sisho-history"
 path = "src/main.rs"
 
 [dependencies]
-sisho-history-tui = { workspace = true }
-sisho-history-vcs = { workspace = true }
-sisho-sdk         = { workspace = true }
-anyhow            = { workspace = true }
-clap              = { workspace = true }
+sisho-history-core = { workspace = true }
+sisho-history-tui  = { workspace = true }
+sisho-history-vcs  = { workspace = true }
+sisho-sdk          = { workspace = true }
+anyhow             = { workspace = true }
+clap               = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

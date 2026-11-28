@@ -1,6 +1,6 @@
 ::kind(api)
 
-::meta(crate: sisho-history-core, dependencies: (sisho-history-vcs), dependents: (sisho-history-tui))
+::meta(crate: sisho-history-core, dependencies: (sisho-history-vcs), dependents: (sisho-history, sisho-history-tui))
 
 =[sisho-history-core]
 
@@ -9,3 +9,164 @@ The note-centred history model for `sisho-history`.
 History is seen per note, in the words of a note taker: "save point",
 "view this moment", "restore". Version-control terms stay in
 `sisho-history-vcs`.
+
+This crate sits in Layer 1: it wraps \[`Backend`\] behind \[`History`\], decodes
+note versions with UTF-8/binary detection, formats friendly restore save
+points, and computes structural \[`NoteDiff`\]s for `.tmt` notes with a plain
+line-diff fallback. It never spawns processes or imports TUI libraries.
+
+==[Module diff]
+
+Structural and line-based diffing for notes.
+
+===[Module line]
+
+Plain line-by-line diffing based on Longest Common Subsequence (LCS).
+
+====[Structs]
+
+=====[struct DiffLine]
+
+One entry in a line-by-line diff.
+
+=====[struct LineDiff]
+
+Plain line-by-line difference between two text versions of a note.
+
+====[Enums]
+
+=====[enum LineTag]
+
+Classification of one line in a \[`LineDiff`\].
+
+===[Module tomet]
+
+Structural AST extraction and diffing for `.tmt` notes.
+
+====[Structs]
+
+=====[struct HeadingInfo]
+
+A heading extracted from a `.tmt` document.
+
+=====[struct LinkInfo]
+
+A link-bearing element extracted from a `.tmt` note.
+
+=====[struct StructuralDiff]
+
+Node-level structural diff of a parsed `.tmt` note, paired with its line diff.
+
+====[Enums]
+
+=====[enum HeadingChange]
+
+A structural heading change between two versions of a `.tmt` note.
+
+=====[enum LinkKind]
+
+Kind of link-bearing element in a `.tmt` note.
+
+=====[enum LinkChange]
+
+A link change between two versions of a `.tmt` note.
+
+=====[enum MetadataChange]
+
+A document metadata or header-declaration change between two `.tmt` versions.
+
+===[Structs]
+
+====[struct TometDiffer]
+
+Default \[`Differ`\] that parses `.tmt` notes via `tomet-ast-parser` and falls
+back to \[`LineDiffer`\] for non-`.tmt` or unparseable files.
+
+====[struct LineDiffer]
+
+Plain line-only \[`Differ`\].
+
+===[Enums]
+
+====[enum NoteDiff]
+
+Difference between two text versions of a note.
+
+===[Traits]
+
+====[trait Differ]
+
+Strategy for comparing two text versions of a note.
+
+==[Module error]
+
+Error types for `sisho-history-core`.
+
+===[Enums]
+
+====[enum Error]
+
+Errors produced by note-centred history operations.
+
+===[Type Aliases]
+
+====[type Result]
+
+Convenient result alias for `sisho-history-core`.
+
+==[Module history]
+
+Note-centred history service wrapping a version-control \[`Backend`\].
+
+===[Structs]
+
+====[struct History]
+
+Friendly note-centred history service over any \[`Backend`\].
+
+Speaks strictly in terms of notes, save points, moments, and non-destructive
+restores; version-control details remain hidden inside `sisho-history-vcs`.
+
+===[Functions]
+
+====[fn format_restore_message]
+
+Formats the automatic save-point message recorded after a restore.
+
+==[Module model]
+
+Core domain types for note timelines, moment views, and restores.
+
+===[Structs]
+
+====[struct NoteMoment]
+
+One moment in a single note's timeline.
+
+====[struct NoteView]
+
+A note viewed at a particular moment ("view this moment").
+
+====[struct RestoreOutcome]
+
+Result of restoring a note from a past save point and recording a new save point.
+
+===[Enums]
+
+====[enum NoteContent]
+
+Decoded content of a note at a specific save point.
+
+==[Module time]
+
+Pure UTC timestamp formatting without external date-time dependencies.
+
+===[Functions]
+
+====[fn format_timestamp]
+
+Formats a Unix timestamp (seconds since 1970-01-01T00:00:00Z) as
+`YYYY-MM-DD HH:MM UTC`.
+
+Uses Howard Hinnant's civil-from-days algorithm so formatting is exact across
+leap years and negative timestamps.
