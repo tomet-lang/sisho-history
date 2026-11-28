@@ -9,7 +9,9 @@ publish                = false
 
 [dependencies]
 sisho-history-core = { workspace = true }
-sisho-history-vcs  = { workspace = true }
 anyhow             = { workspace = true }
 crossterm          = { workspace = true }
 ratatui            = { workspace = true }
+
+[dev-dependencies]
+sisho-history-core = { workspace = true, features = ["testing"] }

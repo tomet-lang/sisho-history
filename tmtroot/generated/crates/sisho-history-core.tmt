@@ -157,11 +157,35 @@ Result of restoring a note from a past save point and recording a new save point
 
 Decoded content of a note at a specific save point.
 
+==[Module testing]
+
+In-memory fake \[`Backend`\] for testing `sisho-history-core` and downstream crates.
+
+===[Structs]
+
+====[struct FakeBackend]
+
+Deterministic in-memory \[`Backend`\] supporting edits, renames, deletions,
+restores, and explicit save timestamps.
+
+Cloning a \[`FakeBackend`\] creates another handle to the same underlying
+in-memory vault state.
+
 ==[Module time]
 
-Pure UTC timestamp formatting without external date-time dependencies.
+Pure UTC and relative timestamp formatting without external date-time dependencies.
 
 ===[Functions]
+
+====[fn now_unix]
+
+Returns the current Unix timestamp in seconds, or `0` if the system clock
+is before the Unix epoch.
+
+====[fn format_relative_time]
+
+Formats `timestamp` relative to `now` in friendly note-taker language
+(for example `"just now"`, `"5m ago"`, `"3h ago"`, `"yesterday"`, `"4d ago"`).
 
 ====[fn format_timestamp]
 

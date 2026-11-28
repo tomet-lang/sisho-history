@@ -677,11 +677,9 @@ dependencies = [
 name = "sisho-history"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "clap",
  "sisho-history-core",
  "sisho-history-tui",
- "sisho-history-vcs",
  "sisho-sdk",
  "tempfile",
 ]
@@ -707,7 +705,6 @@ dependencies = [
  "crossterm",
  "ratatui",
  "sisho-history-core",
- "sisho-history-vcs",
 ]
 
 [[package]]

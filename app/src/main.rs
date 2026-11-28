@@ -21,7 +21,7 @@ struct Cli {
     #[arg(short = 'C', long = "vault", global = true, default_value = ".")]
     vault: PathBuf,
 
-    /// Subcommand to run; omit to launch the interactive TUI (not built yet).
+    /// Subcommand to run; omit to launch the interactive TUI.
     #[command(subcommand)]
     command: Option<Command>,
 }
@@ -85,19 +85,15 @@ fn main() -> ExitCode {
     }
 
     let Some(command) = cli.command else {
-        return match sisho_history_vcs::detect(&cli.vault) {
-            Ok(kind) => {
-                println!(
-                    "{kind:?} vault at {} (TUI not built yet; use --help for CLI commands)",
-                    cli.vault.display()
-                );
-                ExitCode::SUCCESS
-            }
-            Err(error) => {
-                eprintln!("sisho-history: {error}");
-                ExitCode::from(1)
-            }
+        let history = match History::open(&cli.vault) {
+            Ok(history) => history,
+            Err(error) => return fail(error),
         };
+        if let Err(error) = sisho_history_tui::run(history) {
+            eprintln!("sisho-history: {error}");
+            return ExitCode::from(1);
+        }
+        return ExitCode::SUCCESS;
     };
 
     run_command(&cli.vault, command)

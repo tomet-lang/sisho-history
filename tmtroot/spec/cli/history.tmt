@@ -12,7 +12,7 @@ It runs standalone as `sisho-history`, or through `sisho` as `sisho history`. Ve
 
 All commands accept `-C, --vault <PATH>` (default `.`) to select the vault directory.
 
-- `sisho-history` (no subcommand): Checks the vault and reports that the interactive TUI is not built yet (Phase 3).
+- `sisho-history` (no subcommand): Opens the interactive TUI for `--vault` when standard input and standard output are terminals; exits with code `1` and a friendly message otherwise.
 - `sisho-history log [NOTE] [-n, --limit <N>]`: Lists vault-wide save points when `NOTE` is omitted, or traces a single note's timeline across renames when `NOTE` is provided.
 - `sisho-history show NOTE@ID`: Views `NOTE` as it existed at save point `ID` (full id, short id, or unique prefix), decoding text lossily when needed and detecting binary files.
 - `sisho-history trash`: Lists deleted notes that have not yet been restored.
@@ -23,8 +23,17 @@ All commands accept `-C, --vault <PATH>` (default `.`) to select the vault direc
 =[ Exit Codes ]
 
 - (`0`) Success.
-- (`1`) Could not do what was asked (for example, directory is not a vault, note or save point not found, ambiguous id, or backend error).
+- (`1`) Could not do what was asked (for example, directory is not a vault, bare invocation without a terminal, note or save point not found, ambiguous id, or backend error).
 - (`2`) Usage error (invalid command-line arguments, malformed `NOTE@ID`, or empty save message).
+
+=[ Interactive TUI ]
+
+`sisho-history-tui` exposes `sisho_history_tui::run(history: History)` and separates a pure `App` state machine (`Action` -> transitions via `History`) from Ratatui rendering and Crossterm terminal lifecycle management:
+
+- **Notes view (`1`)**: Three panes — recently touched **Notes** (derived from vault-wide save points with relative timestamps and `/` fuzzy-ish incremental filtering), **Timeline** of the selected note (newest first with relative date, author, summary, and `renamed from` markers), and **Detail** (structural `.tmt` diff for metadata, headings, and links; expandable to line-by-line diff with `d`; or full "view this moment" toggle with `v`).
+- **Trash view (`2`)**: Deleted notes with when deleted and a preview of the last saved version; `Enter` or `r` opens a restore confirmation dialog.
+- **Moments view (`3`)**: Vault-wide save points paired with their changed files (`added`, `edited`, `deleted`, `renamed`); `Enter` jumps to the corresponding note or Trash entry.
+- **Restore & Save flows**: `r` opens a confirmation dialog explaining that restoring writes the chosen version back and records a new save point without erasing history; `s` opens a one-line message prompt rejecting empty messages gently; `?` toggles the help overlay; non-fatal errors appear in the status bar.
 
 =[ Structural Note Diffs ]
 

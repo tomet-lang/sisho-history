@@ -1,4 +1,38 @@
-//! Pure UTC timestamp formatting without external date-time dependencies.
+//! Pure UTC and relative timestamp formatting without external date-time dependencies.
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Returns the current Unix timestamp in seconds, or `0` if the system clock
+/// is before the Unix epoch.
+pub fn now_unix() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Formats `timestamp` relative to `now` in friendly note-taker language
+/// (for example `"just now"`, `"5m ago"`, `"3h ago"`, `"yesterday"`, `"4d ago"`).
+pub fn format_relative_time(timestamp: i64, now: i64) -> String {
+    let delta = now.saturating_sub(timestamp);
+    if delta < 60 {
+        "just now".to_owned()
+    } else if delta < 3_600 {
+        format!("{}m ago", delta / 60)
+    } else if delta < 86_400 {
+        format!("{}h ago", delta / 3_600)
+    } else if delta < 2 * 86_400 {
+        "yesterday".to_owned()
+    } else if delta < 14 * 86_400 {
+        format!("{}d ago", delta / 86_400)
+    } else if delta < 60 * 86_400 {
+        format!("{}w ago", delta / (7 * 86_400))
+    } else if delta < 365 * 86_400 {
+        format!("{}mo ago", delta / (30 * 86_400))
+    } else {
+        format!("{}y ago", delta / (365 * 86_400))
+    }
+}
 
 /// Formats a Unix timestamp (seconds since 1970-01-01T00:00:00Z) as
 /// `YYYY-MM-DD HH:MM UTC`.
@@ -42,5 +76,19 @@ mod tests {
         assert_eq!(format_timestamp(1_709_210_040), "2024-02-29 12:34 UTC");
         // Pre-epoch: 1969-12-31 23:59 UTC
         assert_eq!(format_timestamp(-60), "1969-12-31 23:59 UTC");
+    }
+
+    #[test]
+    fn formats_relative_times_across_ranges() {
+        let now = 1_700_000_000;
+        assert_eq!(format_relative_time(now + 10, now), "just now");
+        assert_eq!(format_relative_time(now - 30, now), "just now");
+        assert_eq!(format_relative_time(now - 5 * 60, now), "5m ago");
+        assert_eq!(format_relative_time(now - 3 * 3_600, now), "3h ago");
+        assert_eq!(format_relative_time(now - 30 * 3_600, now), "yesterday");
+        assert_eq!(format_relative_time(now - 4 * 86_400, now), "4d ago");
+        assert_eq!(format_relative_time(now - 21 * 86_400, now), "3w ago");
+        assert_eq!(format_relative_time(now - 90 * 86_400, now), "3mo ago");
+        assert_eq!(format_relative_time(now - 400 * 86_400, now), "1y ago");
     }
 }

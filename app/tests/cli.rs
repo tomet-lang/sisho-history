@@ -47,11 +47,15 @@ fn stderr(out: &Output) -> String {
 }
 
 #[test]
-fn no_args_reports_tui_not_built_yet_and_rejects_non_vault() {
+fn no_args_requires_terminal_and_rejects_non_vault() {
     let vault = init_git_vault();
-    let ok = run_cli(vault.path(), &[]);
-    assert_eq!(ok.status.code(), Some(0));
-    assert!(stdout(&ok).contains("TUI not built yet"));
+    let non_tty = run_cli(vault.path(), &[]);
+    assert_eq!(non_tty.status.code(), Some(1));
+    assert!(
+        stderr(&non_tty).contains("requires a terminal"),
+        "got stderr: {}",
+        stderr(&non_tty)
+    );
 
     let plain = tempfile::tempdir().unwrap();
     let err = run_cli(plain.path(), &[]);

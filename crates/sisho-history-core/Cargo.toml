@@ -7,6 +7,9 @@ license.workspace      = true
 description            = "Note-centred history model and save-point vocabulary for sisho-history."
 publish                = false
 
+[features]
+testing = []
+
 [dependencies]
 sisho-history-vcs = { workspace = true }
 # --- Tomet ---

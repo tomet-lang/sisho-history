@@ -1,6 +1,6 @@
 ::kind(api)
 
-::meta(crate: sisho-history-vcs, dependencies: (), dependents: (sisho-history, sisho-history-core, sisho-history-tui))
+::meta(crate: sisho-history-vcs, dependencies: (), dependents: (sisho-history-core))
 
 =[sisho-history-vcs]
 

@@ -1,7 +1,113 @@
 ::kind(api)
 
-::meta(crate: sisho-history-tui, dependencies: (sisho-history-core, sisho-history-vcs), dependents: (sisho-history))
+::meta(crate: sisho-history-tui, dependencies: (sisho-history-core), dependents: (sisho-history))
 
 =[sisho-history-tui]
 
 Ratatui terminal UI for `sisho-history`.
+
+This crate sits in Layer 2 and is the sole owner of `ratatui` and
+`crossterm` in `crates/*`. Terminal setup/teardown lives in \[`screen`\], the
+pure state machine in \[`app`\], and pure buffer rendering in \[`ui`\].
+
+==[Module app]
+
+Pure state machine and action transitions for the `sisho-history` TUI.
+
+===[Structs]
+
+====[struct RecentNote]
+
+Summary of a note derived from recent vault-wide save points.
+
+====[struct RestoreTarget]
+
+Target for a pending restore confirmation dialog.
+
+====[struct StatusMessage]
+
+Message shown in the bottom status bar.
+
+====[struct App]
+
+Complete state of the interactive `sisho-history` TUI.
+
+===[Enums]
+
+====[enum View]
+
+Top-level screens in the TUI.
+
+====[enum Pane]
+
+Focusable panes across all top-level views.
+
+====[enum DetailMode]
+
+Display mode for the Detail pane in \[`View::Notes`\].
+
+====[enum DetailPayload]
+
+Content prepared for the Detail pane.
+
+====[enum Dialog]
+
+Modal dialog or overlay currently open above the main workspace.
+
+====[enum StatusKind]
+
+Severity of the status bar message.
+
+====[enum Action]
+
+High-level user intents applied to \[`App`\].
+
+===[Functions]
+
+====[fn key_to_action]
+
+Maps a \[`KeyEvent`\] in the current \[`App`\] context to an \[`Action`\].
+
+====[fn fuzzy_match]
+
+Scores how well `needle` matches `haystack` (case-insensitive, token-wise
+substring or ordered subsequence). Returns `None` if any token fails to match.
+
+==[Module screen]
+
+Terminal guard managing raw mode, alternate screen, and panic-safe cleanup.
+
+===[Structs]
+
+====[struct Screen]
+
+RAII terminal guard that restores cooked mode and leaves the alternate
+screen on drop or panic.
+
+===[Functions]
+
+====[fn restore_terminal]
+
+Restores the terminal to cooked mode and exits the alternate screen.
+
+Safe to call more than once.
+
+==[Module ui]
+
+Ratatui rendering for `sisho-history`.
+
+===[Functions]
+
+====[fn draw]
+
+Renders the complete `sisho-history` interface into `frame`.
+
+==[Functions]
+
+===[fn run]
+
+Launches the interactive `sisho-history` TUI for `history`.
+
+Requires both standard input and standard output to be interactive
+terminals; otherwise returns a friendly error without altering terminal
+state.
