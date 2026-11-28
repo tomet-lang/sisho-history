@@ -9,6 +9,8 @@ publish                = false
 
 [dependencies]
 sisho-history-core = { workspace = true }
+sisho-tui          = { workspace = true }
+# --- Crates.io ---
 anyhow             = { workspace = true }
 crossterm          = { workspace = true }
 ratatui            = { workspace = true }

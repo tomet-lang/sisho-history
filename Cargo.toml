@@ -21,6 +21,7 @@ sisho-history-tui  = { path = "crates/sisho-history-tui" }
 sisho-history-vcs  = { path = "crates/sisho-history-vcs" }
 #--- Sisho ---
 sisho-sdk = { git = "https://github.com/tomet-lang/sisho.git" }
+sisho-tui = { git = "https://github.com/tomet-lang/sisho.git" }
 #--- Tomet ---
 tomet-ast         = { git = "https://github.com/tomet-lang/tomet.git" }
 tomet-ast-parser  = { git = "https://github.com/tomet-lang/tomet.git" }

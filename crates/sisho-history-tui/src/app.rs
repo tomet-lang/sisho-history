@@ -170,14 +170,14 @@ pub enum Action {
     EscapeOrQuit,
     /// Switch to a top-level view (`1`, `2`, `3`).
     SelectView(View),
-    /// Move focus to the next pane in the current view.
+    /// Cycle to the next top-level view (`Tab`).
+    NextView,
+    /// Cycle to the previous top-level view (`Shift+Tab`).
+    PrevView,
+    /// Move focus to the next pane in the current view (`l` / `Right`).
     NextPane,
-    /// Move focus to the previous pane in the current view.
+    /// Move focus to the previous pane in the current view (`h` / `Left`).
     PrevPane,
-    /// Move focus one pane to the left (`h` / `Left`).
-    MovePaneLeft,
-    /// Move focus one pane to the right (`l` / `Right`).
-    MovePaneRight,
     /// Move selection up (or scroll up when a preview/detail pane is focused).
     MoveUp,
     /// Move selection down (or scroll down when a preview/detail pane is focused).
@@ -364,10 +364,10 @@ impl App {
             }
             Action::EscapeOrQuit => self.handle_escape_or_quit(),
             Action::SelectView(view) => self.switch_view(view),
+            Action::NextView => self.cycle_view(true),
+            Action::PrevView => self.cycle_view(false),
             Action::NextPane => self.cycle_pane(true),
             Action::PrevPane => self.cycle_pane(false),
-            Action::MovePaneLeft => self.step_pane(-1),
-            Action::MovePaneRight => self.step_pane(1),
             Action::MoveUp => self.move_vertical(-1),
             Action::MoveDown => self.move_vertical(1),
             Action::PageUp => self.scroll_active_preview(-10),
@@ -759,6 +759,15 @@ impl App {
         }
     }
 
+    fn cycle_view(&mut self, forward: bool) {
+        let next = match (self.view, forward) {
+            (View::Notes, true) | (View::Moments, false) => View::Trash,
+            (View::Trash, true) | (View::Notes, false) => View::Moments,
+            (View::Moments, true) | (View::Trash, false) => View::Notes,
+        };
+        self.switch_view(next);
+    }
+
     fn panes_for_view(&self) -> &'static [Pane] {
         match self.view {
             View::Notes => &[Pane::NotesList, Pane::Timeline, Pane::Detail],
@@ -776,13 +785,6 @@ impl App {
             (pos + panes.len() - 1) % panes.len()
         };
         self.pane = panes[next];
-    }
-
-    fn step_pane(&mut self, delta: isize) {
-        let panes = self.panes_for_view();
-        let pos = panes.iter().position(|&p| p == self.pane).unwrap_or(0) as isize;
-        let target = (pos + delta).clamp(0, panes.len() as isize - 1) as usize;
-        self.pane = panes[target];
     }
 
     fn move_vertical(&mut self, delta: isize) {
@@ -1154,10 +1156,10 @@ pub fn key_to_action(app: &App, key: KeyEvent) -> Option<Action> {
         KeyCode::Char('1') => Some(Action::SelectView(View::Notes)),
         KeyCode::Char('2') => Some(Action::SelectView(View::Trash)),
         KeyCode::Char('3') => Some(Action::SelectView(View::Moments)),
-        KeyCode::Tab => Some(Action::NextPane),
-        KeyCode::BackTab => Some(Action::PrevPane),
-        KeyCode::Char('h') | KeyCode::Left => Some(Action::MovePaneLeft),
-        KeyCode::Char('l') | KeyCode::Right => Some(Action::MovePaneRight),
+        KeyCode::Tab => Some(Action::NextView),
+        KeyCode::BackTab => Some(Action::PrevView),
+        KeyCode::Char('h') | KeyCode::Left => Some(Action::PrevPane),
+        KeyCode::Char('l') | KeyCode::Right => Some(Action::NextPane),
         KeyCode::Char('k') | KeyCode::Up => Some(Action::MoveUp),
         KeyCode::Char('j') | KeyCode::Down => Some(Action::MoveDown),
         KeyCode::PageUp => Some(Action::PageUp),

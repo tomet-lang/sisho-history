@@ -354,6 +354,8 @@ fn renders_empty_vault_and_help_overlay_cleanly() {
     let empty_screen = render_to_string(&app, 110, 30);
     assert!(empty_screen.contains("sisho-history"), "{empty_screen}");
     assert!(empty_screen.contains("[1] Notes"), "{empty_screen}");
+    assert!(empty_screen.contains("[1-3/Tab] Views"), "{empty_screen}");
+    assert!(empty_screen.contains("[h/l] Panes"), "{empty_screen}");
     assert!(
         empty_screen.contains("No save points yet"),
         "{empty_screen}"
@@ -366,6 +368,8 @@ fn renders_empty_vault_and_help_overlay_cleanly() {
         help_screen.contains("Help — sisho-history"),
         "{help_screen}"
     );
+    assert!(help_screen.contains("1 / 2 / 3 / Tab"), "{help_screen}");
+    assert!(help_screen.contains("h / l / ← / →"), "{help_screen}");
     assert!(help_screen.contains("save point"), "{help_screen}");
     assert!(help_screen.contains("view this moment"), "{help_screen}");
     assert_no_dev_jargon(&help_screen);
@@ -506,4 +510,53 @@ fn renders_trash_moments_and_dialogs_without_jargon() {
         "{save_view}"
     );
     assert_no_dev_jargon(&save_view);
+}
+
+#[test]
+fn tab_and_backtab_cycle_views_and_h_l_cycle_panes() {
+    let vault = TestVault::new();
+    vault.write("notes/alpha.tmt", "=[ Alpha ]\nHello\n");
+    vault.save_at("seed", TEST_NOW - 600);
+
+    let mut app = vault.app();
+    assert_eq!(app.view, View::Notes);
+    assert_eq!(app.pane, Pane::NotesList);
+
+    // Tab cycles views forward: Notes -> Trash -> Moments -> Notes.
+    app.handle_key(key(KeyCode::Tab));
+    assert_eq!(app.view, View::Trash);
+    assert_eq!(app.pane, Pane::TrashList);
+
+    app.handle_key(key(KeyCode::Tab));
+    assert_eq!(app.view, View::Moments);
+    assert_eq!(app.pane, Pane::MomentsList);
+
+    app.handle_key(key(KeyCode::Tab));
+    assert_eq!(app.view, View::Notes);
+    assert_eq!(app.pane, Pane::NotesList);
+
+    // BackTab cycles views in reverse: Notes -> Moments -> Trash -> Notes.
+    app.handle_key(key(KeyCode::BackTab));
+    assert_eq!(app.view, View::Moments);
+    app.handle_key(key(KeyCode::BackTab));
+    assert_eq!(app.view, View::Trash);
+    app.handle_key(key(KeyCode::BackTab));
+    assert_eq!(app.view, View::Notes);
+
+    // l / Right cycle panes forward with wrap-around.
+    assert_eq!(app.pane, Pane::NotesList);
+    app.handle_key(key(KeyCode::Char('l')));
+    assert_eq!(app.pane, Pane::Timeline);
+    app.handle_key(key(KeyCode::Right));
+    assert_eq!(app.pane, Pane::Detail);
+    app.handle_key(key(KeyCode::Char('l')));
+    assert_eq!(app.pane, Pane::NotesList);
+
+    // h / Left cycle panes backward with wrap-around.
+    app.handle_key(key(KeyCode::Char('h')));
+    assert_eq!(app.pane, Pane::Detail);
+    app.handle_key(key(KeyCode::Left));
+    assert_eq!(app.pane, Pane::Timeline);
+    app.handle_key(key(KeyCode::Char('h')));
+    assert_eq!(app.pane, Pane::NotesList);
 }
