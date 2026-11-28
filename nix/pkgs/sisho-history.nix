@@ -1,5 +1,7 @@
 {
   craneLib,
+  git,
+  jujutsu,
 }:
 let
   src = ../..;
@@ -9,6 +11,11 @@ let
 
     pname = "sisho-history";
     version = "0.1.0";
+
+    nativeCheckInputs = [
+      git
+      jujutsu
+    ];
   };
 
   cargoArtifacts = craneLib.buildDepsOnly commonArgs;
