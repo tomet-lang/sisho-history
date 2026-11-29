@@ -15,7 +15,7 @@ does not relax the rule to fit the change it wanted to make.
 
   layers: (
     3: ("app")
-    2: ("crates/sisho-history-tui")
+    2: ("crates/sisho-history-board-pane", "crates/sisho-history-tui")
     1: ("crates/sisho-history-core")
     0: ("crates/sisho-history-vcs")
   )

@@ -70,6 +70,7 @@ fn extension_info_discloses_history_metadata() {
     assert_eq!(out.status.code(), Some(0));
     let text = stdout(&out);
     assert!(text.contains("\"word\": \"history\""), "got: {text}");
+    assert!(text.contains("\"board_pane\": true"), "got: {text}");
 }
 
 #[test]
@@ -200,4 +201,41 @@ fn exit_codes_distinguish_usage_and_operational_errors() {
 
     let missing_note = run_cli(vault.path(), &["restore", "missing.tmt@HEAD"]);
     assert_eq!(missing_note.status.code(), Some(1));
+}
+
+#[test]
+fn board_pane_outputs_recent_save_points_json() {
+    let vault = init_git_vault();
+
+    // Empty vault yields placeholder item.
+    let empty_out = run_cli(vault.path(), &["--sisho-board-pane"]);
+    assert_eq!(empty_out.status.code(), Some(0), "{}", stderr(&empty_out));
+    let empty_json = stdout(&empty_out);
+    assert!(
+        empty_json.contains("\"title\": \"Recent Save Points\""),
+        "got: {empty_json}"
+    );
+    assert!(
+        empty_json.contains("No save points yet"),
+        "got: {empty_json}"
+    );
+
+    // Save a note and query with explicit path from another directory.
+    fs::write(vault.path().join("note.tmt"), "=[ Note ]\nhello\n").unwrap();
+    let save_out = run_cli(vault.path(), &["save", "-m", "first save point"]);
+    assert_eq!(save_out.status.code(), Some(0), "{}", stderr(&save_out));
+
+    let other_dir = tempfile::tempdir().unwrap();
+    let path_str = vault.path().to_str().unwrap();
+    let pane_out = run_cli(other_dir.path(), &["--sisho-board-pane", path_str]);
+    assert_eq!(pane_out.status.code(), Some(0), "{}", stderr(&pane_out));
+    let pane_json = stdout(&pane_out);
+    assert!(
+        pane_json.contains("\"title\": \"Recent Save Points\""),
+        "got: {pane_json}"
+    );
+    assert!(
+        pane_json.contains("\"value\": \"first save point\""),
+        "got: {pane_json}"
+    );
 }

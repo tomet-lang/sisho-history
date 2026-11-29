@@ -17,6 +17,16 @@ struct Cli {
     #[arg(long = "sisho-extension-info", hide = true)]
     sisho_extension_info: bool,
 
+    /// Output board pane JSON for sisho-board and exit.
+    #[arg(
+        long = "sisho-board-pane",
+        value_name = "PATH",
+        num_args = 0..=1,
+        default_missing_value = ".",
+        hide = true
+    )]
+    sisho_board_pane: Option<PathBuf>,
+
     /// Vault directory to look at (defaults to ".").
     #[arg(short = 'C', long = "vault", global = true, default_value = ".")]
     vault: PathBuf,
@@ -71,14 +81,37 @@ fn main() -> ExitCode {
     };
 
     if cli.sisho_extension_info {
+        let mut capabilities = Capabilities::new().with_tui(true).with_interactive(true);
+        capabilities
+            .extra
+            .insert("board_pane".to_owned(), serde_json::Value::Bool(true));
         let info = ExtensionInfo::new(
             "history",
             env!("CARGO_PKG_VERSION"),
             "Friendly history viewer for a Tomet vault, over git and jj",
         )
-        .with_capabilities(Capabilities::new().with_tui(true).with_interactive(true));
+        .with_capabilities(capabilities);
         if let Err(error) = info.print() {
             eprintln!("sisho-history: failed to write extension info: {error}");
+            return ExitCode::from(1);
+        }
+        return ExitCode::SUCCESS;
+    }
+
+    if let Some(ref path) = cli.sisho_board_pane {
+        let history = match History::open(path) {
+            Ok(history) => history,
+            Err(error) => return fail(error),
+        };
+        let pane = match sisho_history_board_pane::build_board_pane(
+            &history,
+            sisho_history_board_pane::DEFAULT_RECENT_LIMIT,
+        ) {
+            Ok(pane) => pane,
+            Err(error) => return fail(error),
+        };
+        if let Err(error) = pane.print() {
+            eprintln!("sisho-history: failed to write board pane: {error}");
             return ExitCode::from(1);
         }
         return ExitCode::SUCCESS;

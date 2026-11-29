@@ -674,14 +674,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "sisho-board-sdk"
+version = "0.1.0"
+source = "git+https://github.com/tomet-lang/sisho-board.git#4f034ca5ba5f6edf24fd4236812fa96961c33e03"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sisho-history"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "serde_json",
+ "sisho-board-sdk",
+ "sisho-history-board-pane",
  "sisho-history-core",
  "sisho-history-tui",
  "sisho-sdk",
  "tempfile",
+]
+
+[[package]]
+name = "sisho-history-board-pane"
+version = "0.1.0"
+dependencies = [
+ "sisho-board-sdk",
+ "sisho-history-core",
 ]
 
 [[package]]
@@ -721,7 +741,7 @@ dependencies = [
 [[package]]
 name = "sisho-sdk"
 version = "0.1.0"
-source = "git+https://github.com/tomet-lang/sisho.git#d660a8a8d6df907123f14328997b71c3e0bb7cfe"
+source = "git+https://github.com/tomet-lang/sisho.git#289e5f6ddc672f4a54afddd0e45cc3a54388c098"
 dependencies = [
  "jobserver-gate",
  "serde",
@@ -731,7 +751,7 @@ dependencies = [
 [[package]]
 name = "sisho-tui"
 version = "0.1.0"
-source = "git+https://github.com/tomet-lang/sisho.git#d660a8a8d6df907123f14328997b71c3e0bb7cfe"
+source = "git+https://github.com/tomet-lang/sisho.git#289e5f6ddc672f4a54afddd0e45cc3a54388c098"
 dependencies = [
  "ratatui",
 ]

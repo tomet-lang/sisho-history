@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
   "app",
+  "crates/sisho-history-board-pane",
   "crates/sisho-history-core",
   "crates/sisho-history-tui",
   "crates/sisho-history-vcs",
@@ -16,12 +17,14 @@ rust-version = "1.85"
 license      = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
-sisho-history-core = { path = "crates/sisho-history-core" }
-sisho-history-tui  = { path = "crates/sisho-history-tui" }
-sisho-history-vcs  = { path = "crates/sisho-history-vcs" }
+sisho-history-board-pane = { path = "crates/sisho-history-board-pane" }
+sisho-history-core  = { path = "crates/sisho-history-core" }
+sisho-history-tui   = { path = "crates/sisho-history-tui" }
+sisho-history-vcs   = { path = "crates/sisho-history-vcs" }
 #--- Sisho ---
-sisho-sdk = { git = "https://github.com/tomet-lang/sisho.git" }
-sisho-tui = { git = "https://github.com/tomet-lang/sisho.git" }
+sisho-board-sdk = { git = "https://github.com/tomet-lang/sisho-board.git" }
+sisho-sdk       = { git = "https://github.com/tomet-lang/sisho.git" }
+sisho-tui       = { git = "https://github.com/tomet-lang/sisho.git" }
 #--- Tomet ---
 tomet-ast         = { git = "https://github.com/tomet-lang/tomet.git" }
 tomet-ast-parser  = { git = "https://github.com/tomet-lang/tomet.git" }
@@ -32,8 +35,9 @@ tomet-tree        = { git = "https://github.com/tomet-lang/tomet.git" }
 anyhow    = "1"
 clap      = { version = "4.6", features = ["derive"] }
 crossterm = "0.28"
-ratatui   = "0.29"
-tempfile  = "3"
+ratatui    = "0.29"
+serde_json = "1"
+tempfile   = "3"
 
 [profile.release]
 opt-level     = 3
