@@ -1,4 +1,4 @@
-<!-- Generated from tmtroot/readme.tmt. Edit that, then `tomet export .`. -->
+<!-- Generated from tmtroot/readme.tmt. Edit that, then `tomet-convert .`. -->
 
 # Sisho History
 
@@ -28,9 +28,9 @@ Pass `-C, --vault <PATH>` before or after a subcommand to inspect a vault outsid
 
 Exit codes:
 
-- **`0`**: ok
-- **`1`**: could not do what was asked (missing note/save point, non-vault directory, non-interactive TUI launch, or backend failure)
-- **`2`**: usage error (invalid flags, malformed `NOTE@ID`, or empty save message)
+- **\`0\`**: ok
+- **\`1\`**: could not do what was asked (missing note/save point, non-vault directory, non-interactive TUI launch, or backend failure)
+- **\`2\`**: usage error (invalid flags, malformed `NOTE@ID`, or empty save message)
 
 ## TUI Keys
 
