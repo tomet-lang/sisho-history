@@ -18,9 +18,9 @@ license      = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 sisho-history-board-pane = { path = "crates/sisho-history-board-pane" }
-sisho-history-core  = { path = "crates/sisho-history-core" }
-sisho-history-tui   = { path = "crates/sisho-history-tui" }
-sisho-history-vcs   = { path = "crates/sisho-history-vcs" }
+sisho-history-core       = { path = "crates/sisho-history-core" }
+sisho-history-tui        = { path = "crates/sisho-history-tui" }
+sisho-history-vcs        = { path = "crates/sisho-history-vcs" }
 #--- Sisho ---
 sisho-board-sdk = { git = "https://github.com/tomet-lang/sisho-board.git", tag = "v0.1.1" }
 sisho-sdk       = { git = "https://github.com/tomet-lang/sisho.git" }
@@ -32,9 +32,9 @@ tomet-attribute  = { git = "https://github.com/tomet-lang/tomet.git", tag = "v0.
 tomet-semantics  = { git = "https://github.com/tomet-lang/tomet.git", tag = "v0.6.0" }
 tomet-tree       = { git = "https://github.com/tomet-lang/tomet.git", tag = "v0.6.0" }
 #--- Crates.io ---
-anyhow    = "1"
-clap      = { version = "4.6", features = ["derive"] }
-crossterm = "0.28"
+anyhow     = "1"
+clap       = { version = "4.6", features = ["derive"] }
+crossterm  = "0.28"
 ratatui    = "0.29"
 serde_json = "1"
 tempfile   = "3"

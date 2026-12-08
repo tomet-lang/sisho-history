@@ -12,13 +12,13 @@ name = "sisho-history"
 path = "src/main.rs"
 
 [dependencies]
-sisho-board-sdk     = { workspace = true }
+clap                     = { workspace = true }
+serde_json               = { workspace = true }
+sisho-board-sdk          = { workspace = true }
 sisho-history-board-pane = { workspace = true }
-sisho-history-core  = { workspace = true }
-sisho-history-tui   = { workspace = true }
-sisho-sdk           = { workspace = true }
-clap                = { workspace = true }
-serde_json          = { workspace = true }
+sisho-history-core       = { workspace = true }
+sisho-history-tui        = { workspace = true }
+sisho-sdk                = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }

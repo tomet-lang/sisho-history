@@ -19,4 +19,4 @@ tomet-attribute  = { workspace = true }
 tomet-semantics  = { workspace = true }
 tomet-tree       = { workspace = true }
 # --- Crates.io ---
-anyhow            = { workspace = true }
+anyhow = { workspace = true }
