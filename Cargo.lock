@@ -363,24 +363,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
-name = "jobserver"
-version = "0.1.35"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
-dependencies = [
- "getrandom",
- "libc",
-]
-
-[[package]]
-name = "jobserver-gate"
-version = "0.1.0"
-source = "git+https://github.com/tomet-lang/jobserver-gate.git#d41e76767dc948cf89df3a1440968f8dd91c4ff8"
-dependencies = [
- "jobserver",
-]
-
-[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -534,6 +516,11 @@ checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
 dependencies = [
  "bitflags",
 ]
+
+[[package]]
+name = "repo-dirs"
+version = "0.1.0"
+source = "git+https://github.com/tomet-lang/repo-dirs.git#69e2eab87f5b6c234aa2138f99a261c0c890c90f"
 
 [[package]]
 name = "rowan"
@@ -740,18 +727,18 @@ dependencies = [
 
 [[package]]
 name = "sisho-sdk"
-version = "0.1.0"
-source = "git+https://github.com/tomet-lang/sisho.git#bae32d9cd94bc45982fdd2144105ead29a314bda"
+version = "0.1.1"
+source = "git+https://github.com/tomet-lang/sisho.git#5b30cb9fc44018b0812a4811b1fb8ff9e22ee45a"
 dependencies = [
- "jobserver-gate",
+ "repo-dirs",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "sisho-tui"
-version = "0.1.0"
-source = "git+https://github.com/tomet-lang/sisho.git#bae32d9cd94bc45982fdd2144105ead29a314bda"
+version = "0.1.1"
+source = "git+https://github.com/tomet-lang/sisho-ui.git?tag=v0.1.1#a6b05ce67d3d4fd833d9067f7d3332ed749b2b22"
 dependencies = [
  "ratatui",
 ]
