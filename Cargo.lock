@@ -684,7 +684,7 @@ dependencies = [
 
 [[package]]
 name = "sisho-history"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "serde_json",
@@ -698,7 +698,7 @@ dependencies = [
 
 [[package]]
 name = "sisho-history-board-pane"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "sisho-board-sdk",
  "sisho-history-core",
@@ -706,7 +706,7 @@ dependencies = [
 
 [[package]]
 name = "sisho-history-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "sisho-history-vcs",
@@ -719,7 +719,7 @@ dependencies = [
 
 [[package]]
 name = "sisho-history-tui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "crossterm",
@@ -732,7 +732,7 @@ dependencies = [
 
 [[package]]
 name = "sisho-history-vcs"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "tempfile",
