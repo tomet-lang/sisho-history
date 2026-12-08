@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use tomet_ast::{
-    Block, Declaration, ElementView, EntryKey, File, Inline, PlainValue, Tuple, Value,
+    Attribute, Block, Document, ElementView, EntryKey, Inline, PlainValue, Tuple, Value,
     softbreak_join,
 };
 use tomet_semantics::{ElementKind, heading_level, link_target_of, path_target_of};
@@ -159,10 +159,10 @@ impl StructuralDiff {
     }
 }
 
-/// Computes a structural diff between two parsed `.tmt` files and their raw text.
+/// Computes a structural diff between two parsed `.tmt` documents and their raw text.
 pub(crate) fn diff_tomet_files(
-    old_file: &File,
-    new_file: &File,
+    old_file: &Document,
+    new_file: &Document,
     old_src: &str,
     new_src: &str,
 ) -> StructuralDiff {
@@ -191,7 +191,7 @@ struct BodyStructure {
     links: Vec<LinkInfo>,
 }
 
-fn extract_body_structure(file: &File) -> BodyStructure {
+fn extract_body_structure(file: &Document) -> BodyStructure {
     let mut out = BodyStructure::default();
 
     let _ = tomet_tree::walk(file, &mut |node, place| {
@@ -244,30 +244,30 @@ fn extract_body_structure(file: &File) -> BodyStructure {
     out
 }
 
-fn extract_metadata(file: &File) -> BTreeMap<String, String> {
+fn extract_metadata(file: &Document) -> BTreeMap<String, String> {
     let mut map = BTreeMap::new();
 
-    if let Some(id) = tomet_declaration::document_id(file) {
+    if let Some(id) = tomet_attribute::document_id(file) {
         map.insert("::id".to_owned(), id);
     }
-    if let Some(kind) = tomet_declaration::document_kind(file) {
-        let formatted = match tomet_declaration::document_kind_version(file) {
+    if let Some(kind) = tomet_attribute::document_kind(file) {
+        let formatted = match tomet_attribute::document_kind_version(file) {
             Some(ver) => format!("{kind} ({ver})"),
             None => kind,
         };
         map.insert("::kind".to_owned(), formatted);
     }
-    if let Some(version) = tomet_declaration::document_version(file) {
+    if let Some(version) = tomet_attribute::document_version(file) {
         map.insert("::version".to_owned(), version);
     }
-    if let Some(Value::Tuple(tuple)) = tomet_declaration::document_meta(file) {
+    if let Some(Value::Tuple(tuple)) = tomet_attribute::document_meta(file) {
         if tuple.is_empty() {
             map.insert("::meta".to_owned(), "()".to_owned());
         } else {
             for (idx, entry) in (&tuple).into_iter().enumerate() {
                 let key = match entry.key() {
                     Some(EntryKey::Name(name)) => format!("::meta.{name}"),
-                    Some(EntryKey::TypeSeat(_)) => format!("::meta.{idx}"),
+                    Some(EntryKey::TypeSlot(_)) => format!("::meta.{idx}"),
                     None => format!("::meta.{idx}"),
                 };
                 map.insert(key, format_value(entry.value()));
@@ -290,18 +290,18 @@ fn extract_metadata(file: &File) -> BTreeMap<String, String> {
             format!("{base}[{count}]")
         };
         *count += 1;
-        map.insert(key, format_declaration_payload(decl));
+        map.insert(key, format_attribute_payload(decl));
     }
 
     map
 }
 
-fn format_declaration_payload(decl: &Declaration) -> String {
+fn format_attribute_payload(decl: &Attribute) -> String {
     let mut parts = Vec::new();
     if let Some(args) = &decl.data.args {
         parts.push(format!("({})", format_tuple_contents(args)));
     }
-    if let Some(group) = &decl.data.value {
+    if let Some(group) = &decl.data.meta {
         let items: Vec<String> = group
             .0
             .iter()
@@ -650,7 +650,7 @@ fn inlines_to_plain(inlines: &[Inline]) -> String {
                     out.push_str(&target);
                 }
             }
-            Inline::Interp(_) | Inline::Hole(_) | Inline::TypeSeat(_) => {}
+            Inline::Expr(_) | Inline::Hole(_) | Inline::TypeSlot(_) => {}
         }
     }
     out
@@ -690,7 +690,7 @@ fn blocks_to_plain(blocks: &[Block]) -> String {
                     }
                 }
             }
-            Block::Interp(_) | Block::Hole(_) | Block::TypeSeat(_) => {}
+            Block::Expr(_) | Block::Hole(_) | Block::TypeSlot(_) => {}
         }
     }
     out
@@ -702,12 +702,12 @@ fn format_value(value: &Value) -> String {
     }
     match value {
         Value::Tuple(tuple) => format!("({})", format_tuple_contents(tuple)),
-        Value::Call(callee, args) => format!("{callee}({})", format_tuple_contents(args)),
+        Value::Constructor(callee, args) => format!("{callee}({})", format_tuple_contents(args)),
         Value::Element(el) => format_element_view(el.as_view()),
         Value::Blocks(blocks) => format!("[{}]", blocks_to_plain(blocks).trim()),
-        Value::Interp(_) => "$(...)".to_owned(),
+        Value::Expr(_) => "$(...)".to_owned(),
         Value::Hole(_) => "<?>".to_owned(),
-        Value::TypeSeat(_) => "<$type>".to_owned(),
+        Value::TypeSlot(_) => "<$type>".to_owned(),
         Value::Scalar(_) => "auto".to_owned(),
     }
 }
@@ -726,7 +726,7 @@ fn format_tuple_contents(tuple: &Tuple) -> String {
             let val = format_value(entry.value());
             match entry.key() {
                 Some(EntryKey::Name(name)) => format!("{name}: {val}"),
-                Some(EntryKey::TypeSeat(_)) => format!("<$type>: {val}"),
+                Some(EntryKey::TypeSlot(_)) => format!("<$type>: {val}"),
                 None => val,
             }
         })

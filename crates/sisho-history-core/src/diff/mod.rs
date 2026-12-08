@@ -60,7 +60,7 @@ impl Differ for TometDiffer {
         }
 
         let old_file =
-            match tomet_ast_parser::parse_file(old) {
+            match tomet_ast_parser::parse_document(old) {
                 Ok(file) => file,
                 Err(err) => {
                     return NoteDiff::Line(LineDiff::compute(old, new).with_fallback_reason(
@@ -70,7 +70,7 @@ impl Differ for TometDiffer {
             };
 
         let new_file =
-            match tomet_ast_parser::parse_file(new) {
+            match tomet_ast_parser::parse_document(new) {
                 Ok(file) => file,
                 Err(err) => {
                     return NoteDiff::Line(LineDiff::compute(old, new).with_fallback_reason(
